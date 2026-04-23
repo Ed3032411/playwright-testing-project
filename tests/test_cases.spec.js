@@ -123,3 +123,39 @@ test('Invalid URL Access', async ({ page }) => {
   await expect(page.locator('body')).toContainText('Not Found');
 });
 
+test('TC_14 - Blocks after 5 invalid login attempts', async ({ page }) => {
+  await page.goto('https://the-internet.herokuapp.com/login');
+
+  for (let i = 0; i < 6; i++) {
+    await page.fill('#username', 'invaliduser');
+    await page.fill('#password', 'invalidpass');
+    await page.click('button[type="submit"]');
+  }
+
+  // Expectation: the app should block or lock after more than 5 invalid attempts.
+  // This is intentionally asserting a blocking message which the app currently does not show,
+  // so this test is expected to fail until the app implements blocking.
+  await expect(page.locator('#flash')).toContainText('Your account is locked');
+});
+
+test('TC_15 - Rejects script tags in username', async ({ page }) => {
+  await page.goto('https://the-internet.herokuapp.com/login');
+
+  await page.fill('#username', '<script>alert(1)</script>');
+  await page.fill('#password', 'whatever');
+  await page.click('button[type="submit"]');
+
+  // Expect the app to treat this as invalid input (no script execution).
+  await expect(page.locator('#flash')).toContainText('Your username is invalid!');
+});
+
+test('TC_16 - Prevent submission with empty password', async ({ page }) => {
+  await page.goto('https://the-internet.herokuapp.com/login');
+
+  await page.fill('#username', 'tomsmith');
+  await page.fill('#password', '');
+  await page.click('button[type="submit"]');
+
+  await expect(page.locator('#flash')).toContainText('Your password is invalid!');
+});
+
